@@ -1,0 +1,135 @@
+/* --- RESET --- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background-color: #0b0b0b;
+  color: white;
+  min-height: 100vh;
+}
+
+/* --- LINKS --- */
+a {
+  color: #8b0000; /* wine red */
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* --- BUTTONS --- */
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 5px;
+  background-color: #8b0000;
+  color: white;
+  padding: 10px 15px;
+  transition: 0.2s;
+}
+
+button:hover {
+  background-color: #a40000;
+}
+
+/* --- INPUTS --- */
+input {
+  padding: 10px;
+  border-radius: 5px;
+  border: none;
+  outline: none;
+  background-color: #1a1a1a;
+  color: white;
+}
+
+/* --- AUTH PAGES (Login/Register) --- */
+.auth-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+}
+
+.auth-container h1 {
+  color: #8b0000;
+  margin-bottom: 20px;
+  font-size: 2rem;
+}
+
+.auth-container form {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+}
+
+.auth-container input {
+  margin-bottom: 15px;
+}
+
+/* --- CHAT PAGE --- */
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 20px;
+}
+
+.chat-container h1 {
+  color: #8b0000;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid #333;
+  border-radius: 5px;
+}
+
+.messages .own {
+  text-align: right;
+  color: #ff9999;
+}
+
+.messages .other {
+  text-align: left;
+  color: #ffffff;
+}
+
+form.chat-form {
+  display: flex;
+}
+
+form.chat-form input {
+  flex: 1;
+  margin-right: 5px;
+  background-color: #1a1a1a;
+  color: white;
+}
+
+form.chat-form button {
+  width: 100px;
+}
+
+/* --- SCROLLBAR STYLING --- */
+.messages::-webkit-scrollbar {
+  width: 8px;
+}
+
+.messages::-webkit-scrollbar-thumb {
+  background-color: #8b0000;
+  border-radius: 4px;
+}
+
+.messages::-webkit-scrollbar-track {
+  background-color: #1a1a1a;
+}
