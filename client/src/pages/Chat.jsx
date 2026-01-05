@@ -1,80 +1,97 @@
-import React, { useEffect, useState } from "react";
-import io from "socket.io-client";
-import axios from "axios";
+import { useEffect, useState } from "react";
+import socket from "../socket";
+import "../styles/chat.css";
 
-const socket = io("http://localhost:5000");
+const username =
+  JSON.parse(localStorage.getItem("user"))?.name ||
+  "User" + Math.floor(Math.random() * 1000);
 
-const Chat = ({ user }) => {
-  const [room, setRoom] = useState("global"); // default room
+function Chat() {
+  const [users, setUsers] = useState({});
+  const [currentChat, setCurrentChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
+  const [seen, setSeen] = useState(false);
 
-  // Join room when changed
   useEffect(() => {
-    socket.emit("joinRoom", room);
+    socket.emit("registerUser", username);
 
-    // Fetch old messages for the room
-    const fetchMessages = async () => {
-      try {
-        const res = await axios.get(`http://localhost:5000/api/messages/${room}`);
-        setMessages(res.data);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-    fetchMessages();
-  }, [room]);
+    socket.on("onlineUsers", setUsers);
 
-  // Listen to incoming messages
-  useEffect(() => {
-    socket.on("receiveMessage", (msg) => {
-      setMessages((prev) => [...prev, msg]);
+    socket.on("receivePrivate", (data) => {
+      setMessages((prev) => [...prev, data]);
+      socket.emit("messageSeen", { to: data.from });
     });
 
-    return () => socket.off("receiveMessage");
+    socket.on("sentStatus", () => setSeen(false));
+
+    socket.on("seenUpdate", () => setSeen(true));
+
+    return () => socket.off();
   }, []);
 
-  const sendMessage = (e) => {
-    e.preventDefault();
-    if (!text) return;
+  const sendMessage = () => {
+    if (!text || !currentChat) return;
 
-    const msg = { sender: user.name, text, room };
-    socket.emit("sendMessage", msg);
-    setMessages((prev) => [...prev, msg]);
+    socket.emit("privateMessage", {
+      to: currentChat,
+      message: text,
+    });
+
+    setMessages((prev) => [
+      ...prev,
+      { user: username, message: text, me: true },
+    ]);
+
     setText("");
   };
 
   return (
-    <div className="chat-container">
-      <h1>Room: {room}</h1>
-
-      {/* Room Selector */}
-      <select value={room} onChange={(e) => setRoom(e.target.value)}>
-        <option value="global">Global</option>
-        <option value="gaming">Gaming</option>
-        <option value="coding">Coding</option>
-        <option value="movies">Movies</option>
-      </select>
-
-      <div className="messages">
-        {messages.map((m, i) => (
-          <div key={i} className={m.sender === user.name ? "own" : "other"}>
-            <b>{m.sender}:</b> {m.text}
+    <div className="chat">
+      <div className="sidebar">
+        <h3>Online Users</h3>
+        {Object.entries(users).map(([id, name]) => (
+          <div
+            key={id}
+            className="user"
+            onClick={() => {
+              setCurrentChat(id);
+              setMessages([]);
+            }}
+          >
+            🟢 {name}
           </div>
         ))}
       </div>
 
-      <form className="chat-form" onSubmit={sendMessage}>
-        <input
-          type="text"
-          placeholder="Type message..."
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button type="submit">Send</button>
-      </form>
+      <div className="chat-box">
+        <div className="messages">
+          {messages.map((m, i) => (
+            <div key={i} className={m.me ? "me" : "other"}>
+              <b>{m.user}</b>: {m.message}
+              {m.me && (
+                <span className="seen">
+                  {seen ? " ✔✔" : " ✔"}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {currentChat && (
+          <div className="input-box">
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Type message..."
+              onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+            />
+            <button onClick={sendMessage}>Send</button>
+          </div>
+        )}
+      </div>
     </div>
   );
-};
+}
 
 export default Chat;

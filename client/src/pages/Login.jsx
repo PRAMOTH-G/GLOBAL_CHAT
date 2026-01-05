@@ -1,33 +1,40 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import "./Auth.css";
+import { useNavigate, Link } from "react-router-dom";
+
+const API_URL = "http://localhost:5000"; // backend URL
 
 function Login() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [error, setError] = useState("");
 
-  const login = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setError(""); // reset error
     try {
-      const res = await axios.post("http://localhost:5000/api/auth/login", {
-        email,
-        password,
-      });
+      const res = await axios.post(`${API_URL}/api/auth/login`, { email, password });
       console.log(res.data);
+
+      // Save user to localStorage
       localStorage.setItem("user", JSON.stringify(res.data.user));
       navigate("/chat");
     } catch (err) {
-      console.error(err.response?.data?.message || err.message);
-      alert(err.response?.data?.message || "Login failed");
+      console.error(err);
+      if (err.response) {
+        setError(err.response.data.message); // show backend error
+      } else {
+        setError("Network error. Try again.");
+      }
     }
   };
 
   return (
     <div className="auth-container">
-      <h1>Login</h1>
-      <form onSubmit={login}>
+      <h2>Login</h2>
+      {error && <p className="error">{error}</p>}
+      <form onSubmit={handleLogin}>
         <input
           type="email"
           placeholder="Email"
@@ -45,7 +52,7 @@ function Login() {
         <button type="submit">Login</button>
       </form>
       <p>
-        Don't have an account? <a href="/register">Register here</a>
+        Don't have an account? <Link to="/register">Register here</Link>
       </p>
     </div>
   );

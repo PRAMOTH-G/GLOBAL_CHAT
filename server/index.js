@@ -1,71 +1,76 @@
 const express = require("express");
 const http = require("http");
+const { Server } = require("socket.io");
 const cors = require("cors");
 const mongoose = require("mongoose");
-const { Server } = require("socket.io");
-const authRoutes = require("./routes/auth");
-const messageRoutes = require("./routes/messages");
-const Message = require("./models/Message");
+const dotenv = require("dotenv");
+const authRoutes = require("./routes/auth"); // your auth routes
+const bodyParser = require("body-parser");
+
+dotenv.config();
 
 const app = express();
-app.use(cors());
-app.use(express.json());
-
-// Routes
-app.use("/api/auth", authRoutes);
-app.use("/api/messages", messageRoutes);
-
-// Create HTTP server
 const server = http.createServer(app);
 
-// Socket.IO
+// -------- MIDDLEWARE --------
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+app.use(bodyParser.json()); // parse JSON bodies
+
+// -------- MONGO CONNECTION --------
+// const mongoose = require("mongoose");
+
+mongoose.connect(process.env.MONGO_URI) // just this
+  .then(() => console.log("MongoDB connected"))
+  .catch((err) => console.log("MongoDB error:", err));
+
+
+// -------- ROUTES --------
+app.use("/api/auth", authRoutes); // login/register routes
+// app.use("/api/messages", messageRoutes); // optional if you have messages API
+
+// -------- SOCKET.IO --------
 const io = new Server(server, {
-  cors: { origin: "*" },
+  cors: { origin: "http://localhost:5173" },
 });
+
+const users = {}; // socketId -> username
 
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
+  console.log("🟢 Connected:", socket.id);
 
-  socket.on("sendMessage", async (data) => {
-    const newMessage = new Message({ sender: data.sender, text: data.text, room: data.room });
-    await newMessage.save();
-    io.emit("receiveMessage", data);
+  // Register online user
+  socket.on("registerUser", (username) => {
+    users[socket.id] = username;
+    io.emit("onlineUsers", users);
   });
 
+  // Private message
+  socket.on("privateMessage", ({ to, message }) => {
+    io.to(to).emit("receivePrivate", {
+      from: socket.id,
+      user: users[socket.id],
+      message,
+      seen: false,
+    });
+
+    socket.emit("sentStatus", { message, status: "sent" });
+  });
+
+  // Message seen
+  socket.on("messageSeen", ({ to }) => {
+    io.to(to).emit("seenUpdate", { from: socket.id });
+  });
+
+  // Disconnect
   socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
-  });
-});
-io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
-
-  // Join a room
-  socket.on("joinRoom", (room) => {
-    socket.join(room);
-    console.log(`Socket ${socket.id} joined room ${room}`);
-  });
-
-  // Send message to a room
-  socket.on("sendMessage", async (data) => {
-    const { sender, text, room } = data;
-
-    const newMessage = new Message({ sender, text, room });
-    await newMessage.save();
-
-    // Emit only to that room
-    io.to(room).emit("receiveMessage", data);
-  });
-
-  socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
+    delete users[socket.id];
+    io.emit("onlineUsers", users);
+    console.log("🔴 Disconnected:", socket.id);
   });
 });
 
-
-// MongoDB
-mongoose
-  .connect("mongodb://127.0.0.1:27017/chatDB")
-  .then(() => console.log("MongoDB Connected"))
-  .catch((err) => console.log(err));
-
-server.listen(5000, () => console.log("Server running on http://localhost:5000"));
+// -------- START SERVER --------
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => {
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
+});

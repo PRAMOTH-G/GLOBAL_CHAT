@@ -1,34 +1,42 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import "./Auth.css";
+import { useNavigate, Link } from "react-router-dom";
+
+const API_URL = "http://localhost:5000"; // backend URL
 
 function Register() {
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const register = async (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
+    setError("");
+    setSuccess("");
     try {
-      await axios.post("http://localhost:5000/api/auth/register", {
-        name,
-        email,
-        password,
-      });
-      alert("Registered successfully!");
-      navigate("/");
+      const res = await axios.post(`${API_URL}/api/auth/register`, { name, email, password });
+      console.log(res.data);
+      setSuccess(res.data.message);
+      setTimeout(() => navigate("/"), 1500); // redirect to login after 1.5s
     } catch (err) {
-      console.error(err.response?.data?.message || err.message);
-      alert(err.response?.data?.message || "Registration failed");
+      console.error(err);
+      if (err.response) {
+        setError(err.response.data.message);
+      } else {
+        setError("Network error. Try again.");
+      }
     }
   };
 
   return (
     <div className="auth-container">
-      <h1>Register</h1>
-      <form onSubmit={register}>
+      <h2>Register</h2>
+      {error && <p className="error">{error}</p>}
+      {success && <p className="success">{success}</p>}
+      <form onSubmit={handleRegister}>
         <input
           type="text"
           placeholder="Name"
@@ -53,7 +61,7 @@ function Register() {
         <button type="submit">Register</button>
       </form>
       <p>
-        Already have an account? <a href="/">Login here</a>
+        Already have an account? <Link to="/">Login here</Link>
       </p>
     </div>
   );
